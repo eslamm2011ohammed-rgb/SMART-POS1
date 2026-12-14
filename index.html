@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART POS | منظومة الكاشير ونقاط البيع الذكية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#0A1122',
+              900: '#101B35',
+              800: '#172546',
+              700: '#1F315B',
+            },
+            royal: {
+              500: '#2458D3',
+              600: '#1D47B0',
+              400: '#4173EB',
+            },
+            gold: {
+              500: '#F5A623',
+              600: '#D98E14',
+              400: '#F8BA4D',
+            }
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'Inter', 'sans-serif'],
+            inter: ['Inter', 'Cairo', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receipt-printable, #receipt-printable * {
+        visibility: visible !important;
+      }
+      #receipt-printable {
+        position: fixed;
+        inset: 0;
+        margin: 0 auto;
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-navy-900/95 backdrop-blur border-b border-slate-200 dark:border-navy-700">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal-500 to-navy-800 flex items-center justify-center text-gold-400 shadow-md border border-royal-400/30">
+          <i data-lucide="scan-barcode" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-navy-900 dark:text-white">SMART POS</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/30" data-i18n="demoBadge">وضع العرض التجريبي</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block" data-i18n="brandSubtitle">منظومة إدارة المبيعات ونقاط البيع الذكية</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-navy-950 p-1 rounded-xl border border-slate-200 dark:border-navy-700">
+        <button type="button" data-tab="pos" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span data-i18n="tabPos">نقطة البيع</span>
+        </button>
+        <button type="button" data-tab="dashboard" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span data-i18n="tabDashboard">لوحة التحكم</span>
+        </button>
+        <button type="button" data-tab="inventory" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+          <i data-lucide="package" class="w-4 h-4"></i>
+          <span data-i18n="tabInventory">المخزون</span>
+        </button>
+        <button type="button" data-tab="sales" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span data-i18n="tabSales">الفواتير</span>
+          <span id="held-badge-desktop" class="hidden px-1.5 py-0.2 rounded-full text-[11px] bg-gold-500 text-navy-950 font-bold">0</span>
+        </button>
+        <button type="button" data-tab="customers" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span data-i18n="tabCustomers">العملاء</span>
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lang-toggle" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 border border-slate-200 dark:border-navy-700 transition">
+          EN
+        </button>
+        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="p-2 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 border border-slate-200 dark:border-navy-700 transition">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-gold-400"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-navy-900"></i>
+        </button>
+        <button id="mobile-menu-btn" type="button" aria-label="Menu" class="lg:hidden p-2 rounded-xl bg-royal-500 text-white hover:bg-royal-600 transition">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 px-3 py-2">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+        <button type="button" data-tab="pos" class="nav-tab px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span data-i18n="tabPos">نقطة البيع</span>
+        </button>
+        <button type="button" data-tab="dashboard" class="nav-tab px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span data-i18n="tabDashboard">لوحة التحكم</span>
+        </button>
+        <button type="button" data-tab="inventory" class="nav-tab px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="package" class="w-4 h-4"></i>
+          <span data-i18n="tabInventory">المخزون</span>
+        </button>
+        <button type="button" data-tab="sales" class="nav-tab px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span data-i18n="tabSales">الفواتير</span>
+        </button>
+        <button type="button" data-tab="customers" class="nav-tab px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition col-span-2 sm:col-span-1">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span data-i18n="tabCustomers">العملاء</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+
+    <!-- ==================== VIEW 1: POS CASHIER ==================== -->
+    <section id="view-pos" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Products Column -->
+      <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+        <!-- Search & Barcode Bar -->
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-3.5 border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5"></i>
+            <input id="pos-search" type="text" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500" placeholder="ابحث باسم المنتج أو امسح الباركود (اضغط Enter للإضافة)..." />
+          </div>
+          <button id="btn-open-scanner" type="button" class="px-4 py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shrink-0 shadow-sm transition">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span data-i18n="scanQrBtn">مسح QR بالكاميرا</span>
+          </button>
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 shrink-0 px-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span data-i18n="registerReady">الصندوق جاهز</span>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="pos-categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- Product Grid -->
+        <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Cart & Checkout Column -->
+      <div class="lg:col-span-5 xl:col-span-4 bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-lg flex flex-col overflow-hidden sticky top-20">
+        <!-- Cart Header -->
+        <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-navy-800/50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shopping-bag" class="w-5 h-5 text-royal-500 dark:text-gold-400"></i>
+            <h2 class="font-bold text-base" data-i18n="currentOrder">الفاتورة الحالية</h2>
+            <span id="cart-count-pill" class="px-2 py-0.5 rounded-full text-xs font-bold bg-royal-500 text-white">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-hold-bill" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gold-500/15 text-gold-600 dark:text-gold-400 hover:bg-gold-500/25 transition flex items-center gap-1">
+              <i data-lucide="pause-circle" class="w-3.5 h-3.5"></i>
+              <span data-i18n="holdBill">تعليق</span>
+            </button>
+            <button id="btn-clear-cart" type="button" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition" title="إفراغ السلة">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Selector -->
+        <div class="px-4 py-2.5 border-b border-slate-200 dark:border-navy-700 flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          <select id="cart-customer-select" class="w-full bg-transparent text-xs sm:text-sm font-medium focus:outline-none dark:text-slate-100">
+          </select>
+        </div>
+
+        <!-- Cart Items -->
+        <div id="cart-items-list" class="p-3 space-y-2 max-h-[340px] overflow-y-auto"></div>
+
+        <!-- Discount & Totals -->
+        <div class="p-4 border-t border-slate-200 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-800/40 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1" data-i18n="discountLabel">الخصم</label>
+              <div class="flex rounded-xl overflow-hidden border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950">
+                <input id="cart-discount-val" type="number" min="0" step="0.5" value="0" class="w-full px-2.5 py-1.5 text-xs bg-transparent focus:outline-none" />
+                <select id="cart-discount-type" class="px-2 py-1.5 text-xs bg-slate-100 dark:bg-navy-800 border-s border-slate-200 dark:border-navy-700 focus:outline-none">
+                  <option value="percent">%</option>
+                  <option value="fixed">د.ل</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1" data-i18n="taxLabel">الضريبة</label>
+              <select id="cart-tax-rate" class="w-full px-2.5 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 focus:outline-none">
+                <option value="0">0% (بدون ضريبة)</option>
+                <option value="5">5%</option>
+                <option value="10">10%</option>
+                <option value="15">15%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs sm:text-sm pt-1">
+            <div class="flex justify-between text-slate-500 dark:text-slate-400">
+              <span data-i18n="subtotalLabel">المجموع الفرعي</span>
+              <span id="summary-subtotal">0.00 د.ل</span>
+            </div>
+            <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
+              <span data-i18n="discountAmountLabel">الخصم</span>
+              <span id="summary-discount">-0.00 د.ل</span>
+            </div>
+            <div class="flex justify-between text-slate-500 dark:text-slate-400">
+              <span data-i18n="taxAmountLabel">الضريبة</span>
+              <span id="summary-tax">0.00 د.ل</span>
+            </div>
+            <div class="flex justify-between text-base sm:text-lg font-extrabold text-navy-900 dark:text-white pt-2 border-t border-slate-200 dark:border-navy-700">
+              <span data-i18n="totalLabel">الإجمالي المستحق</span>
+              <span id="summary-total" class="text-royal-500 dark:text-gold-400">0.00 د.ل</span>
+            </div>
+          </div>
+
+          <button id="btn-open-checkout" type="button" class="w-full py-3 rounded-xl bg-royal-500 hover:bg-royal-600 text-white font-bold text-sm sm:text-base shadow-md shadow-royal-500/25 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+            <span data-i18n="checkoutBtn">إتمام الدفع</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section hidden space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiSales">إجمالي المبيعات</span>
+            <span class="w-9 h-9 rounded-xl bg-royal-500/15 text-royal-500 dark:text-royal-400 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-total-sales" class="text-2xl font-extrabold mt-2">0.00 د.ل</p>
+        </div>
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiInvoices">عدد الفواتير</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i data-lucide="file-check" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-invoice-count" class="text-2xl font-extrabold mt-2">0</p>
+        </div>
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiAvg">متوسط الفاتورة</span>
+            <span class="w-9 h-9 rounded-xl bg-gold-500/15 text-gold-500 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-avg-ticket" class="text-2xl font-extrabold mt-2">0.00 د.ل</p>
+        </div>
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiLowStock">تنبيهات المخزون</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-low-stock" class="text-2xl font-extrabold mt-2">0</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <h3 class="font-bold text-sm mb-3" data-i18n="chartSalesTitle">أداء المبيعات حسب الفاتورة</h3>
+          <div class="relative h-72">
+            <canvas id="sales-trend-chart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-4 bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 shadow-sm">
+          <h3 class="font-bold text-sm mb-3" data-i18n="chartCatTitle">المبيعات حسب التصنيف</h3>
+          <div class="relative h-72">
+            <canvas id="category-sales-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SMART AI Insights -->
+      <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-2xl p-5 border border-royal-500/30 shadow-md">
+        <div class="flex items-center gap-2.5 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-gold-500/20 text-gold-400 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">SMART AI — تحليلات المتجر الحية</h3>
+            <p class="text-[11px] text-slate-300">ملخص مستخلص مباشرة من بيانات المبيعات والمخزون الحالية</p>
+          </div>
+        </div>
+        <div id="smart-ai-insights" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: INVENTORY ==================== -->
+    <section id="view-inventory" class="view-section hidden space-y-4">
+      <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex flex-1 items-center gap-2">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3"></i>
+            <input id="inv-search" type="text" class="w-full ps-9 pe-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-sm focus:outline-none" placeholder="بحث في المخزون..." />
+          </div>
+          <select id="inv-filter" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm focus:outline-none">
+            <option value="all">كل الحالات</option>
+            <option value="ok">متوفر</option>
+            <option value="low">مخزون منخفض</option>
+            <option value="out">نفذ</option>
+          </select>
+        </div>
+        <button id="btn-add-product" type="button" class="px-4 py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="addProduct">إضافة منتج</span>
+        </button>
+      </div>
+
+      <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-x-auto">
+        <table class="w-full text-sm text-start">
+          <thead class="bg-slate-50 dark:bg-navy-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-navy-700">
+            <tr>
+              <th class="p-3.5 text-start">المنتج</th>
+              <th class="p-3.5 text-start">الباركود</th>
+              <th class="p-3.5 text-start">التصنيف</th>
+              <th class="p-3.5 text-start">سعر البيع</th>
+              <th class="p-3.5 text-start">الكمية</th>
+              <th class="p-3.5 text-start">الحالة</th>
+              <th class="p-3.5 text-end">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-table-body" class="divide-y divide-slate-200 dark:divide-navy-700"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SALES & HELD BILLS ==================== -->
+    <section id="view-sales" class="view-section hidden space-y-4">
+      <div class="flex items-center gap-2">
+        <button type="button" data-sales-subtab="completed" class="sales-subtab px-4 py-2 rounded-xl text-sm font-bold bg-royal-500 text-white">الفواتير المكتملة</button>
+        <button type="button" data-sales-subtab="held" class="sales-subtab px-4 py-2 rounded-xl text-sm font-bold bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700">الفواتير المعلقة (<span id="held-count-tab">0</span>)</button>
+      </div>
+
+      <div id="sales-completed-panel" class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-x-auto">
+        <table class="w-full text-sm text-start">
+          <thead class="bg-slate-50 dark:bg-navy-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-navy-700">
+            <tr>
+              <th class="p-3.5 text-start">رقم الفاتورة</th>
+              <th class="p-3.5 text-start">الوقت</th>
+              <th class="p-3.5 text-start">العميل</th>
+              <th class="p-3.5 text-start">طريقة الدفع</th>
+              <th class="p-3.5 text-start">الإجمالي</th>
+              <th class="p-3.5 text-start">الحالة</th>
+              <th class="p-3.5 text-end">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="sales-table-body" class="divide-y divide-slate-200 dark:divide-navy-700"></tbody>
+        </table>
+      </div>
+
+      <div id="sales-held-panel" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: CUSTOMERS ==================== -->
+    <section id="view-customers" class="view-section hidden space-y-4">
+      <div class="flex items-center justify-between bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700">
+        <div>
+          <h2 class="font-bold text-base">سجل العملاء ونقاط الولاء</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">يكتسب العميل نقطة واحدة لكل 10 د.ل من المشتريات</p>
+        </div>
+        <button id="btn-add-customer" type="button" class="px-4 py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white text-sm font-bold flex items-center gap-2 transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>عميل جديد</span>
+        </button>
+      </div>
+      <div id="customers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-navy-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between">
+        <h3 class="font-bold text-base">إتمام عملية الدفع</h3>
+        <button type="button" data-close-modal="checkout-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div class="bg-slate-50 dark:bg-navy-950 rounded-xl p-3.5 text-center border border-slate-200 dark:border-navy-700">
+          <span class="text-xs text-slate-500 dark:text-slate-400">المبلغ المطلوب دفعه</span>
+          <p id="modal-pay-total" class="text-3xl font-extrabold text-royal-500 dark:text-gold-400 mt-1">0.00 د.ل</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-2">طريقة الدفع</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pay-method="نقدي (كاش)" class="pay-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition bg-royal-500 text-white border-royal-500">نقدي (كاش)</button>
+            <button type="button" data-pay-method="بطاقة مصرفية" class="pay-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 transition">بطاقة مصرفية</button>
+            <button type="button" data-pay-method="دفع إلكتروني" class="pay-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 transition">دفع إلكتروني</button>
+          </div>
+        </div>
+
+        <div id="cash-tendered-box" class="space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <label class="font-semibold">المبلغ المستلم من العميل</label>
+            <button id="btn-exact-cash" type="button" class="text-royal-500 dark:text-gold-400 font-bold hover:underline">المبلغ بالضبط</button>
+          </div>
+          <input id="cash-tendered-input" type="number" step="0.5" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-base font-bold focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick-cash="10" class="quick-cash-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700">10 د.ل</button>
+            <button type="button" data-quick-cash="20" class="quick-cash-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700">20 د.ل</button>
+            <button type="button" data-quick-cash="50" class="quick-cash-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700">50 د.ل</button>
+            <button type="button" data-quick-cash="100" class="quick-cash-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700">100 د.ل</button>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-navy-700 text-sm font-bold">
+            <span>الباقي للعميل:</span>
+            <span id="cash-change-display" class="text-emerald-500">0.00 د.ل</span>
+          </div>
+        </div>
+
+        <button id="btn-confirm-payment" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">تأكيد الدفع وإصدار الإيصال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECEIPT MODAL ==================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-navy-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-3.5 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-sm">معاينة الإيصال الحراري</h3>
+          <div class="flex bg-slate-100 dark:bg-navy-800 rounded-lg p-0.5 text-xs">
+            <button type="button" data-receipt-size="80" class="receipt-size-btn px-2 py-1 rounded-md bg-royal-500 text-white font-bold">80mm</button>
+            <button type="button" data-receipt-size="58" class="receipt-size-btn px-2 py-1 rounded-md font-bold">58mm</button>
+          </div>
+        </div>
+        <button type="button" data-close-modal="receipt-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto bg-slate-100 dark:bg-navy-950 flex justify-center">
+        <div id="receipt-printable" class="bg-white text-slate-900 p-4 rounded-lg shadow-md w-[300px] font-mono text-xs transition-all"></div>
+      </div>
+      <div class="p-3.5 border-t border-slate-200 dark:border-navy-700 flex gap-2">
+        <button id="btn-print-receipt" type="button" class="flex-1 py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>طباعة الإيصال</span>
+        </button>
+        <button type="button" data-close-modal="receipt-modal" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-navy-800 font-bold text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT MODAL ==================== -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="product-form" class="bg-white dark:bg-navy-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between">
+        <h3 id="product-modal-title" class="font-bold text-base">إضافة منتج جديد</h3>
+        <button type="button" data-close-modal="product-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-sm">
+        <input type="hidden" id="prod-id" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">اسم المنتج (عربي)</label>
+          <input id="prod-name-ar" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">اسم المنتج (English)</label>
+          <input id="prod-name-en" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">الباركود</label>
+            <input id="prod-barcode" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">التصنيف</label>
+            <select id="prod-category" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700">
+              <option value="مشروبات">مشروبات</option>
+              <option value="مخبوزات">مخبوزات</option>
+              <option value="مواد غذائية">مواد غذائية</option>
+              <option value="إلكترونيات">إلكترونيات</option>
+              <option value="منظفات">منظفات</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">السعر (د.ل)</label>
+            <input id="prod-price" type="number" step="0.25" min="0.25" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">الكمية بالمخزون</label>
+            <input id="prod-stock" type="number" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white font-bold">حفظ المنتج</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== CUSTOMER MODAL ==================== -->
+  <div id="customer-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="customer-form" class="bg-white dark:bg-navy-900 rounded-2xl max-w-sm w-full border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة عميل جديد</h3>
+        <button type="button" data-close-modal="customer-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold mb-1">الاسم الكامل</label>
+          <input id="cust-name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">رقم الهاتف</label>
+          <input id="cust-phone" required placeholder="091-xxxxxxx" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-royal-500 hover:bg-royal-600 text-white font-bold">حفظ العميل</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== QR CAMERA SCANNER MODAL ==================== -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-navy-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="camera" class="w-5 h-5 text-royal-500 dark:text-gold-400"></i>
+          <h3 class="font-bold text-base">مسح كود المنتج (QR / باركود)</h3>
+        </div>
+        <button id="btn-close-scanner" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-navy-950 border border-slate-200 dark:border-navy-700 min-h-[230px] flex items-center justify-center text-slate-400 text-xs">
+          <span>جاري تشغيل الكاميرا...</span>
+        </div>
+
+        <div id="scanner-status" class="text-xs font-semibold text-center px-3 py-2 rounded-xl bg-slate-100 dark:bg-navy-950 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
+          وجّه الكاميرا نحو رمز QR أو الباركود لإضافة المنتج للفاتورة مباشرة
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer select-none font-semibold">
+            <input id="scanner-continuous" type="checkbox" checked class="rounded text-royal-500 focus:ring-royal-500" />
+            <span>مسح مستمر (إضافة عدة منتجات)</span>
+          </label>
+          <button id="btn-switch-camera" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 font-bold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>تبديل الكاميرا</span>
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-navy-700 space-y-2">
+          <p class="text-[11px] text-slate-400">تجربة سريعة أو إدخال يدوي للكود:</p>
+          <div class="flex gap-2">
+            <input id="scanner-manual-input" type="text" placeholder="أدخل كود المنتج (مثال: 622001)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs focus:outline-none" />
+            <button id="btn-scanner-manual-add" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">إضافة</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-sim-scan="622001" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-500/15 text-royal-500 hover:bg-royal-500/25">تجربة: قهوة (622001)</button>
+            <button type="button" data-sim-scan="622004" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-500/15 text-royal-500 hover:bg-royal-500/25">تجربة: كرواسون (622004)</button>
+            <button type="button" data-sim-scan="622010" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-500/15 text-royal-500 hover:bg-royal-500/25">تجربة: سماعات (622010)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 start-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== STATE & INITIAL DATA ====================
+    const STORAGE_KEY = 'smart_pos_state_v1';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', nameAr: 'قهوة إسبريسو فاخرة', nameEn: 'Espresso Coffee', barcode: '622001', category: 'مشروبات', price: 6.50, stock: 45, emoji: '☕' },
+      { id: 'p2', nameAr: 'مياه معدنية 500 مل', nameEn: 'Mineral Water 500ml', barcode: '622002', category: 'مشروبات', price: 1.50, stock: 120, emoji: '💧' },
+      { id: 'p3', nameAr: 'عصير برتقال طبيعي', nameEn: 'Fresh Orange Juice', barcode: '622003', category: 'مشروبات', price: 8.00, stock: 18, emoji: '🍊' },
+      { id: 'p4', nameAr: 'كرواسون بالزبدة', nameEn: 'Butter Croissant', barcode: '622004', category: 'مخبوزات', price: 5.00, stock: 24, emoji: '🥐' },
+      { id: 'p5', nameAr: 'خبز فرنسي طازج', nameEn: 'Fresh Baguette', barcode: '622005', category: 'مخبوزات', price: 2.50, stock: 30, emoji: '🥖' },
+      { id: 'p6', nameAr: 'زيت زيتون ليبي 1 لتر', nameEn: 'Libyan Olive Oil 1L', barcode: '622006', category: 'مواد غذائية', price: 32.00, stock: 6, emoji: '🫒' },
+      { id: 'p7', nameAr: 'أرز بسمتي 2 كجم', nameEn: 'Basmati Rice 2kg', barcode: '622007', category: 'مواد غذائية', price: 14.50, stock: 22, emoji: '🍚' },
+      { id: 'p8', nameAr: 'شوكولاتة داكنة 100غ', nameEn: 'Dark Chocolate 100g', barcode: '622008', category: 'مواد غذائية', price: 9.00, stock: 4, emoji: '🍫' },
+      { id: 'p9', nameAr: 'شاحن سريع USB-C', nameEn: 'USB-C Fast Charger', barcode: '622009', category: 'إلكترونيات', price: 45.00, stock: 12, emoji: '🔌' },
+      { id: 'p10', nameAr: 'سماعات أذن لاسلكية', nameEn: 'Wireless Earbuds', barcode: '622010', category: 'إلكترونيات', price: 95.00, stock: 5, emoji: '🎧' },
+      { id: 'p11', nameAr: 'سائل غسيل أطباق 1 لتر', nameEn: 'Dish Soap 1L', barcode: '622011', category: 'منظفات', price: 7.50, stock: 28, emoji: '🧴' },
+      { id: 'p12', nameAr: 'مناديل ورقية (علبة)', nameEn: 'Facial Tissues Box', barcode: '622012', category: 'منظفات', price: 4.50, stock: 3, emoji: '🧻' },
+    ];
+
+    const DEFAULT_CUSTOMERS = [
+      { id: 'c0', name: 'عميل نقدي (عام)', phone: '-', points: 0, spent: 0 },
+      { id: 'c1', name: 'محمد الفيتوري', phone: '091-2345678', points: 42, spent: 420.00 },
+      { id: 'c2', name: 'سارة المصراتي', phone: '092-8765432', points: 18, spent: 185.50 },
+      { id: 'c3', name: 'خالد الطرابلسي', phone: '094-5551234', points: 65, spent: 650.00 },
+    ];
+
+    const DEFAULT_SALES = [
+      {
+        id: 'INV-1001',
+        timestamp: new Date(Date.now() - 7200000).toISOString(),
+        customerId: 'c1',
+        customerName: 'محمد الفيتوري',
+        paymentMethod: 'نقدي (كاش)',
+        items: [
+          { id: 'p6', nameAr: 'زيت زيتون ليبي 1 لتر', nameEn: 'Libyan Olive Oil 1L', category: 'مواد غذائية', price: 32.00, qty: 2 },
+          { id: 'p1', nameAr: 'قهوة إسبريسو فاخرة', nameEn: 'Espresso Coffee', category: 'مشروبات', price: 6.50, qty: 2 }
+        ],
+        subtotal: 77.00,
+        discount: 0,
+        tax: 0,
+        total: 77.00,
+        cashTendered: 100.00,
+        change: 23.00,
+        status: 'completed'
+      },
+      {
+        id: 'INV-1002',
+        timestamp: new Date(Date.now() - 3600000).toISOString(),
+        customerId: 'c2',
+        customerName: 'سارة المصراتي',
+        paymentMethod: 'بطاقة مصرفية',
+        items: [
+          { id: 'p10', nameAr: 'سماعات أذن لاسلكية', nameEn: 'Wireless Earbuds', category: 'إلكترونيات', price: 95.00, qty: 1 },
+          { id: 'p4', nameAr: 'كرواسون بالزبدة', nameEn: 'Butter Croissant', category: 'مخبوزات', price: 5.00, qty: 3 }
+        ],
+        subtotal: 110.00,
+        discount: 5.00,
+        tax: 0,
+        total: 105.00,
+        cashTendered: 105.00,
+        change: 0,
+        status: 'completed'
+      }
+    ];
+
+    let state = {
+      lang: 'ar',
+      activeTab: 'pos',
+      activeCategory: 'الكل',
+      salesSubtab: 'completed',
+      products: structuredClone(DEFAULT_PRODUCTS),
+      customers: structuredClone(DEFAULT_CUSTOMERS),
+      sales: structuredClone(DEFAULT_SALES),
+      heldBills: [],
+      cart: [],
+      selectedCustomerId: 'c0',
+      discountVal: 0,
+      discountType: 'percent',
+      taxRate: 0,
+      selectedPaymentMethod: 'نقدي (كاش)',
+      lastReceiptId: null,
+      receiptSize: 80
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.sales)) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) { /* sandbox-safe fallback */ }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore */ }
+    }
+
+    const I18N = {
+      ar: {
+        demoBadge: 'وضع العرض التجريبي',
+        brandSubtitle: 'منظومة إدارة المبيعات ونقاط البيع الذكية',
+        tabPos: 'نقطة البيع',
+        tabDashboard: 'لوحة التحكم',
+        tabInventory: 'المخزون',
+        tabSales: 'الفواتير',
+        tabCustomers: 'العملاء',
+        registerReady: 'الصندوق جاهز',
+        currentOrder: 'الفاتورة الحالية',
+        holdBill: 'تعليق',
+        discountLabel: 'الخصم',
+        taxLabel: 'الضريبة',
+        subtotalLabel: 'المجموع الفرعي',
+        discountAmountLabel: 'الخصم',
+        taxAmountLabel: 'الضريبة',
+        totalLabel: 'الإجمالي المستحق',
+        checkoutBtn: 'إتمام الدفع',
+        kpiSales: 'إجمالي المبيعات',
+        kpiInvoices: 'عدد الفواتير',
+        kpiAvg: 'متوسط الفاتورة',
+        kpiLowStock: 'تنبيهات المخزون',
+        chartSalesTitle: 'أداء المبيعات حسب الفاتورة',
+        chartCatTitle: 'المبيعات حسب التصنيف',
+        addProduct: 'إضافة منتج',
+        scanQrBtn: 'مسح QR بالكاميرا',
+        currency: 'د.ل'
+      },
+      en: {
+        demoBadge: 'Demo Mode',
+        brandSubtitle: 'Smart Business & Point of Sale Platform',
+        tabPos: 'POS Cashier',
+        tabDashboard: 'Dashboard',
+        tabInventory: 'Inventory',
+        tabSales: 'Invoices',
+        tabCustomers: 'Customers',
+        registerReady: 'Register Ready',
+        currentOrder: 'Current Order',
+        holdBill: 'Hold',
+        discountLabel: 'Discount',
+        taxLabel: 'Tax',
+        subtotalLabel: 'Subtotal',
+        discountAmountLabel: 'Discount',
+        taxAmountLabel: 'Tax',
+        totalLabel: 'Total Due',
+        checkoutBtn: 'Checkout',
+        kpiSales: 'Total Sales',
+        kpiInvoices: 'Invoices Count',
+        kpiAvg: 'Average Ticket',
+        kpiLowStock: 'Low Stock Alerts',
+        chartSalesTitle: 'Sales Performance by Invoice',
+        chartCatTitle: 'Sales by Category',
+        addProduct: 'Add Product',
+        scanQrBtn: 'Scan QR Camera',
+        currency: 'LYD'
+      }
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || key;
+    }
+
+    function fmtMoney(num) {
+      return `${Number(num || 0).toFixed(2)} ${t('currency')}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'warn'
+        ? 'bg-gold-500 text-navy-950'
+        : 'bg-emerald-600 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 2800);
+    }
+
+    // ==================== CART CALCULATIONS ====================
+    function calcCartTotals() {
+      const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const rawDisc = Number(state.discountVal) || 0;
+      let discount = state.discountType === 'percent' ? (subtotal * Math.min(rawDisc, 100)) / 100 : Math.min(rawDisc, subtotal);
+      const taxable = Math.max(0, subtotal - discount);
+      const tax = (taxable * (Number(state.taxRate) || 0)) / 100;
+      const total = taxable + tax;
+      return { subtotal, discount, tax, total };
+    }
+
+    function addToCart(productId) {
+      const product = state.products.find(p => p.id === productId);
+      if (!product) return;
+      if (product.stock <= 0) {
+        showToast(state.lang === 'ar' ? 'المنتج غير متوفر في المخزون!' : 'Product out of stock!', 'error');
+        return;
+      }
+      const existing = state.cart.find(c => c.id === productId);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showToast(state.lang === 'ar' ? 'تم بلوغ الحد الأقصى للمخزون المتاح' : 'Max available stock reached', 'warn');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          id: product.id,
+          nameAr: product.nameAr,
+          nameEn: product.nameEn,
+          category: product.category,
+          price: product.price,
+          qty: 1
+        });
+      }
+      saveState();
+      renderCart();
+    }
+
+    function updateCartQty(productId, delta) {
+      const item = state.cart.find(c => c.id === productId);
+      if (!item) return;
+      const product = state.products.find(p => p.id === productId);
+      const nextQty = item.qty + delta;
+      if (nextQty <= 0) {
+        state.cart = state.cart.filter(c => c.id !== productId);
+      } else if (product && nextQty > product.stock) {
+        showToast(state.lang === 'ar' ? 'الكمية تتجاوز المخزون المتاح' : 'Exceeds available stock', 'warn');
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+      saveState();
+      renderCart();
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderCategories() {
+      const cats = ['الكل', ...new Set(state.products.map(p => p.category))];
+      const el = document.getElementById('pos-categories');
+      el.innerHTML = cats.map(cat => {
+        const active = state.activeCategory === cat;
+        return `<button type="button" data-cat="${cat}" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${active ? 'bg-royal-500 text-white shadow-sm' : 'bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-royal-500'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function renderProductGrid() {
+      const query = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+      const filtered = state.products.filter(p => {
+        const matchesCat = state.activeCategory === 'الكل' || p.category === state.activeCategory;
+        const matchesQuery = !query || p.nameAr.toLowerCase().includes(query) || p.nameEn.toLowerCase().includes(query) || p.barcode.includes(query);
+        return matchesCat && matchesQuery;
+      });
+      const grid = document.getElementById('pos-product-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">${state.lang === 'ar' ? 'لا توجد منتجات مطابقة للبحث' : 'No matching products'}</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(p => {
+        const out = p.stock <= 0;
+        const low = p.stock > 0 && p.stock <= 6;
+        const stockBadge = out
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500">${state.lang === 'ar' ? 'نفذ' : 'Out'}</span>`
+          : low
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-500/15 text-gold-500">${p.stock}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">${p.stock}</span>`;
+        const name = state.lang === 'ar' ? p.nameAr : p.nameEn;
+        return `
+          <button type="button" data-add-prod="${p.id}" ${out ? 'disabled' : ''} class="text-start bg-white dark:bg-navy-900 rounded-2xl p-3.5 border border-slate-200 dark:border-navy-700 hover:border-royal-500 dark:hover:border-gold-400 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 ${out ? 'opacity-50 cursor-not-allowed' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-navy-800 flex items-center justify-center text-xl">${p.emoji}</span>
+              ${stockBadge}
+            </div>
+            <div>
+              <h3 class="font-bold text-xs sm:text-sm line-clamp-2 leading-snug">${name}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">#${p.barcode}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-navy-800">
+              <span class="font-extrabold text-sm text-royal-500 dark:text-gold-400">${fmtMoney(p.price)}</span>
+              <span class="w-7 h-7 rounded-lg bg-royal-500/10 text-royal-500 dark:text-royal-400 flex items-center justify-center text-base font-bold">+</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCustomerSelect() {
+      const sel = document.getElementById('cart-customer-select');
+      sel.innerHTML = state.customers.map(c => `<option value="${c.id}" ${c.id === state.selectedCustomerId ? 'selected' : ''}>${c.name} (${c.points} نقطة)</option>`).join('');
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cart-items-list');
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cart-count-pill').textContent = totalQty;
+      document.getElementById('btn-open-checkout').disabled = state.cart.length === 0;
+
+      if (!state.cart.length) {
+        list.innerHTML = `
+          <div class="text-center py-10 text-slate-400">
+            <i data-lucide="shopping-basket" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+            <p class="text-xs">${state.lang === 'ar' ? 'السلة فارغة — اختر منتجات لإضافتها' : 'Cart is empty — select products to add'}</p>
+          </div>`;
+        lucide.createIcons();
+      } else {
+        list.innerHTML = state.cart.map(item => {
+          const name = state.lang === 'ar' ? item.nameAr : item.nameEn;
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700">
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-xs truncate">${name}</p>
+                <p class="text-[11px] text-slate-400">${fmtMoney(item.price)} × ${item.qty}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-qty-id="${item.id}" data-qty-delta="-1" class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-navy-800 font-bold text-xs hover:bg-rose-500 hover:text-white transition">-</button>
+                <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
+                <button type="button" data-qty-id="${item.id}" data-qty-delta="1" class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-navy-800 font-bold text-xs hover:bg-royal-500 hover:text-white transition">+</button>
+              </div>
+              <span class="font-extrabold text-xs text-royal-500 dark:text-gold-400 w-16 text-end">${fmtMoney(item.price * item.qty)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const { subtotal, discount, tax, total } = calcCartTotals();
+      document.getElementById('summary-subtotal').textContent = fmtMoney(subtotal);
+      document.getElementById('summary-discount').textContent = `-${fmtMoney(discount)}`;
+      document.getElementById('summary-tax').textContent = fmtMoney(tax);
+      document.getElementById('summary-total').textContent = fmtMoney(total);
+    }
+
+    let salesTrendChart = null;
+    let categoryChart = null;
+
+    function renderDashboard() {
+      const completedSales = state.sales.filter(s => s.status === 'completed');
+      const totalSales = completedSales.reduce((s, inv) => s + inv.total, 0);
+      const count = completedSales.length;
+      const avg = count ? totalSales / count : 0;
+      const lowStockItems = state.products.filter(p => p.stock <= 6);
+
+      document.getElementById('kpi-total-sales').textContent = fmtMoney(totalSales);
+      document.getElementById('kpi-invoice-count').textContent = count;
+      document.getElementById('kpi-avg-ticket').textContent = fmtMoney(avg);
+      document.getElementById('kpi-low-stock').textContent = lowStockItems.length;
+
+      const productCounts = {};
+      const catTotals = {};
+      completedSales.forEach(inv => {
+        inv.items.forEach(it => {
+          const nm = state.lang === 'ar' ? it.nameAr : it.nameEn;
+          productCounts[nm] = (productCounts[nm] || 0) + it.qty;
+          catTotals[it.category] = (catTotals[it.category] || 0) + it.price * it.qty;
+        });
+      });
+      const topProd = Object.entries(productCounts).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('smart-ai-insights').innerHTML = `
+        <div class="bg-navy-950/60 rounded-xl p-3 border border-white/10">
+          <span class="text-gold-400 font-bold block mb-1">الأكثر مبيعاً</span>
+          <p class="text-slate-200">${topProd ? `${topProd[0]} (${topProd[1]} وحدة مباعة)` : 'لا توجد مبيعات مكتملة بعد'}</p>
+        </div>
+        <div class="bg-navy-950/60 rounded-xl p-3 border border-white/10">
+          <span class="text-rose-400 font-bold block mb-1">تنبيه إعادة الطلب</span>
+          <p class="text-slate-200">${lowStockItems.length ? `${lowStockItems.length} منتجات منخفضة المخزون: ${lowStockItems.slice(0, 2).map(p => p.nameAr).join('، ')}` : 'جميع المنتجات بمخزون آمن'}</p>
+        </div>
+        <div class="bg-navy-950/60 rounded-xl p-3 border border-white/10">
+          <span class="text-emerald-400 font-bold block mb-1">حالة الفواتير المعلقة</span>
+          <p class="text-slate-200">${state.heldBills.length ? `لديك ${state.heldBills.length} فاتورة معلقة بانتظار الاستكمال` : 'لا توجد فواتير معلقة حالياً'}</p>
+        </div>
+      `;
+
+      const ctx1 = document.getElementById('sales-trend-chart').getContext('2d');
+      if (salesTrendChart) salesTrendChart.destroy();
+      salesTrendChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: completedSales.map(s => s.id),
+          datasets: [{
+            label: t('kpiSales'),
+            data: completedSales.map(s => s.total),
+            backgroundColor: '#2458D3',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const ctx2 = document.getElementById('category-sales-chart').getContext('2d');
+      if (categoryChart) categoryChart.destroy();
+      const catLabels = Object.keys(catTotals);
+      categoryChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['لا توجد بيانات'],
+          datasets: [{
+            data: catLabels.length ? Object.values(catTotals) : [1],
+            backgroundColor: ['#2458D3', '#F5A623', '#10B981', '#8B5CF6', '#EC4899'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('inv-search').value || '').trim().toLowerCase();
+      const filter = document.getElementById('inv-filter').value;
+      const rows = state.products.filter(p => {
+        const matchQ = !q || p.nameAr.toLowerCase().includes(q) || p.nameEn.toLowerCase().includes(q) || p.barcode.includes(q);
+        const matchF = filter === 'all' || (filter === 'out' && p.stock <= 0) || (filter === 'low' && p.stock > 0 && p.stock <= 6) || (filter === 'ok' && p.stock > 6);
+        return matchQ && matchF;
+      });
+      document.getElementById('inventory-table-body').innerHTML = rows.map(p => {
+        const status = p.stock <= 0
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-500">نفذ</span>'
+          : p.stock <= 6
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gold-500/15 text-gold-500">منخفض</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-500">متوفر</span>';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-navy-800/40">
+            <td class="p-3.5 font-bold">${p.emoji} ${state.lang === 'ar' ? p.nameAr : p.nameEn}</td>
+            <td class="p-3.5 text-slate-400 font-mono text-xs">${p.barcode}</td>
+            <td class="p-3.5 text-xs">${p.category}</td>
+            <td class="p-3.5 font-bold text-royal-500 dark:text-gold-400">${fmtMoney(p.price)}</td>
+            <td class="p-3.5 font-bold">${p.stock}</td>
+            <td class="p-3.5">${status}</td>
+            <td class="p-3.5 text-end space-x-1 space-x-reverse">
+              <button type="button" data-restock-id="${p.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25">+10</button>
+              <button type="button" data-edit-prod="${p.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-royal-500/15 text-royal-500 hover:bg-royal-500/25">تعديل</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSales() {
+      const heldCount = state.heldBills.length;
+      document.getElementById('held-count-tab').textContent = heldCount;
+      const badge = document.getElementById('held-badge-desktop');
+      badge.textContent = heldCount;
+      badge.classList.toggle('hidden', heldCount === 0);
+
+      document.getElementById('sales-table-body').innerHTML = [...state.sales].reverse().map(inv => {
+        const dt = new Date(inv.timestamp).toLocaleTimeString(state.lang === 'ar' ? 'ar-LY' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+        const statusBadge = inv.status === 'refunded'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-500">مسترجعة</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-500">مكتملة</span>';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-navy-800/40">
+            <td class="p-3.5 font-bold font-mono">${inv.id}</td>
+            <td class="p-3.5 text-xs text-slate-400">${dt}</td>
+            <td class="p-3.5 text-xs">${inv.customerName}</td>
+            <td class="p-3.5 text-xs">${inv.paymentMethod}</td>
+            <td class="p-3.5 font-extrabold text-royal-500 dark:text-gold-400">${fmtMoney(inv.total)}</td>
+            <td class="p-3.5">${statusBadge}</td>
+            <td class="p-3.5 text-end space-x-1 space-x-reverse">
+              <button type="button" data-view-receipt="${inv.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-royal-500/15 text-royal-500 hover:bg-royal-500/25">الإيصال</button>
+              ${inv.status === 'completed' ? `<button type="button" data-refund-inv="${inv.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-500 hover:bg-rose-500/25">استرجاع</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const heldPanel = document.getElementById('sales-held-panel');
+      if (!heldCount) {
+        heldPanel.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700">لا توجد فواتير معلقة</div>`;
+      } else {
+        heldPanel.innerHTML = state.heldBills.map(hb => `
+          <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-sm">${hb.customerName}</span>
+                <span class="text-xs text-slate-400">${new Date(hb.timestamp).toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${hb.items.length} أصناف — الإجمالي: <strong class="text-gold-400">${fmtMoney(hb.total)}</strong></p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" data-resume-held="${hb.id}" class="flex-1 py-2 rounded-xl bg-royal-500 text-white text-xs font-bold">استرجاع للسلة</button>
+              <button type="button" data-delete-held="${hb.id}" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">حذف</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderCustomers() {
+      document.getElementById('customers-grid').innerHTML = state.customers.map(c => `
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-700 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-sm">${c.name}</h3>
+            <p class="text-xs text-slate-400 mt-0.5">${c.phone}</p>
+            <p class="text-xs text-emerald-500 font-semibold mt-1">المشتريات: ${fmtMoney(c.spent)}</p>
+          </div>
+          <div class="text-center px-3 py-2 rounded-xl bg-gold-500/15 text-gold-500">
+            <span class="block text-lg font-extrabold">${c.points}</span>
+            <span class="text-[10px] font-bold">نقطة</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderReceipt(invoiceId) {
+      const inv = state.sales.find(s => s.id === invoiceId);
+      if (!inv) return;
+      state.lastReceiptId = invoiceId;
+      const el = document.getElementById('receipt-printable');
+      el.style.width = state.receiptSize === 58 ? '220px' : '300px';
+      el.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-400 pb-2 mb-2">
+          <h4 class="font-extrabold text-sm">SMART POS</h4>
+          <p class="text-[10px]">سوق الجمعة - طرابلس، ليبيا</p>
+          <p class="text-[10px]">فاتورة ضريبية مبسطة #${inv.id}</p>
+          <p class="text-[10px]">${new Date(inv.timestamp).toLocaleString('ar-LY')}</p>
+        </div>
+        <div class="text-[10px] mb-2">
+          <div>العميل: ${inv.customerName}</div>
+          <div>الدفع: ${inv.paymentMethod}</div>
+        </div>
+        <div class="border-y border-dashed border-slate-400 py-2 space-y-1">
+          ${inv.items.map(it => `
+            <div class="flex justify-between text-[11px]">
+              <span>${it.nameAr} × ${it.qty}</span>
+              <span>${(it.price * it.qty).toFixed(2)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="pt-2 space-y-1 text-[11px]">
+          <div class="flex justify-between"><span>المجموع الفرعي:</span><span>${inv.subtotal.toFixed(2)}</span></div>
+          <div class="flex justify-between"><span>الخصم:</span><span>-${inv.discount.toFixed(2)}</span></div>
+          <div class="flex justify-between"><span>الضريبة:</span><span>${inv.tax.toFixed(2)}</span></div>
+          <div class="flex justify-between font-extrabold text-xs border-t border-slate-300 pt-1">
+            <span>الإجمالي:</span><span>${inv.total.toFixed(2)} د.ل</span>
+          </div>
+          <div class="flex justify-between text-[10px]"><span>المدفوع:</span><span>${inv.cashTendered.toFixed(2)}</span></div>
+          <div class="flex justify-between text-[10px]"><span>الباقي:</span><span>${inv.change.toFixed(2)}</span></div>
+        </div>
+        <div class="mt-3 pt-2 border-t border-dashed border-slate-400 flex flex-col items-center gap-1">
+          <svg width="56" height="56" viewBox="0 0 28 28" class="border border-slate-300 p-0.5">
+            <rect width="8" height="8" x="1" y="1" fill="#000"/><rect width="8" height="8" x="19" y="1" fill="#000"/>
+            <rect width="8" height="8" x="1" y="19" fill="#000"/><rect width="4" height="4" x="12" y="12" fill="#000"/>
+            <rect width="3" height="3" x="19" y="19" fill="#000"/><rect width="3" height="3" x="12" y="4" fill="#000"/>
+          </svg>
+          <p class="text-[10px] font-bold">شكراً لتسوقكم معنا!</p>
+        </div>
+      `;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-royal-500', isActive);
+        btn.classList.toggle('text-white', isActive);
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'inventory') renderInventory();
+      if (tab === 'sales') renderSales();
+      if (tab === 'customers') renderCustomers();
+      lucide.createIcons();
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('lang-toggle').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      renderCategories();
+      renderProductGrid();
+      renderCart();
+      if (state.activeTab === 'dashboard') renderDashboard();
+      if (state.activeTab === 'inventory') renderInventory();
+      if (state.activeTab === 'sales') renderSales();
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-tab]');
+      if (tabBtn) return switchTab(tabBtn.dataset.tab);
+
+      const catBtn = e.target.closest('[data-cat]');
+      if (catBtn) {
+        state.activeCategory = catBtn.dataset.cat;
+        renderCategories();
+        renderProductGrid();
+        return;
+      }
+
+      const addProdBtn = e.target.closest('[data-add-prod]');
+      if (addProdBtn) return addToCart(addProdBtn.dataset.addProd);
+
+      const qtyBtn = e.target.closest('[data-qty-id]');
+      if (qtyBtn) return updateCartQty(qtyBtn.dataset.qtyId, Number(qtyBtn.dataset.qtyDelta));
+
+      const closeModalBtn = e.target.closest('[data-close-modal]');
+      if (closeModalBtn) {
+        document.getElementById(closeModalBtn.dataset.closeModal).classList.add('hidden');
+        return;
+      }
+
+      const payMethodBtn = e.target.closest('[data-pay-method]');
+      if (payMethodBtn) {
+        state.selectedPaymentMethod = payMethodBtn.dataset.payMethod;
+        document.querySelectorAll('.pay-method-btn').forEach(b => {
+          const active = b === payMethodBtn;
+          b.classList.toggle('bg-royal-500', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('border-royal-500', active);
+        });
+        const isCash = state.selectedPaymentMethod === 'نقدي (كاش)';
+        document.getElementById('cash-tendered-box').classList.toggle('hidden', !isCash);
+        return;
+      }
+
+      const quickCashBtn = e.target.closest('[data-quick-cash]');
+      if (quickCashBtn) {
+        const inp = document.getElementById('cash-tendered-input');
+        inp.value = quickCashBtn.dataset.quickCash;
+        inp.dispatchEvent(new Event('input'));
+        return;
+      }
+
+      const recSizeBtn = e.target.closest('[data-receipt-size]');
+      if (recSizeBtn) {
+        state.receiptSize = Number(recSizeBtn.dataset.receiptSize);
+        document.querySelectorAll('.receipt-size-btn').forEach(b => {
+          const active = Number(b.dataset.receiptSize) === state.receiptSize;
+          b.classList.toggle('bg-royal-500', active);
+          b.classList.toggle('text-white', active);
+        });
+        if (state.lastReceiptId) renderReceipt(state.lastReceiptId);
+        return;
+      }
+
+      const viewRecBtn = e.target.closest('[data-view-receipt]');
+      if (viewRecBtn) return renderReceipt(viewRecBtn.dataset.viewReceipt);
+
+      const refundBtn = e.target.closest('[data-refund-inv]');
+      if (refundBtn) {
+        const inv = state.sales.find(s => s.id === refundBtn.dataset.refundInv);
+        if (inv && inv.status === 'completed') {
+          inv.status = 'refunded';
+          inv.items.forEach(it => {
+            const p = state.products.find(pr => pr.id === it.id);
+            if (p) p.stock += it.qty;
+          });
+          saveState();
+          renderSales();
+          renderProductGrid();
+          showToast('تم استرجاع الفاتورة وإعادة الكميات للمخزون', 'warn');
+        }
+        return;
+      }
+
+      const resumeHeldBtn = e.target.closest('[data-resume-held]');
+      if (resumeHeldBtn) {
+        const idx = state.heldBills.findIndex(h => h.id === resumeHeldBtn.dataset.resumeHeld);
+        if (idx !== -1) {
+          const hb = state.heldBills.splice(idx, 1)[0];
+          state.cart = hb.items;
+          state.selectedCustomerId = hb.customerId;
+          saveState();
+          renderCustomerSelect();
+          renderCart();
+          switchTab('pos');
+          showToast('تم استرجاع الفاتورة المعلقة');
+        }
+        return;
+      }
+
+      const delHeldBtn = e.target.closest('[data-delete-held]');
+      if (delHeldBtn) {
+        state.heldBills = state.heldBills.filter(h => h.id !== delHeldBtn.dataset.deleteHeld);
+        saveState();
+        renderSales();
+        return;
+      }
+
+      const restockBtn = e.target.closest('[data-restock-id]');
+      if (restockBtn) {
+        const p = state.products.find(pr => pr.id === restockBtn.dataset.restockId);
+        if (p) {
+          p.stock += 10;
+          saveState();
+          renderInventory();
+          renderProductGrid();
+          showToast(`تمت إضافة 10 وحدات إلى ${p.nameAr}`);
+        }
+        return;
+      }
+
+      const editProdBtn = e.target.closest('[data-edit-prod]');
+      if (editProdBtn) {
+        const p = state.products.find(pr => pr.id === editProdBtn.dataset.editProd);
+        if (p) {
+          document.getElementById('product-modal-title').textContent = 'تعديل المنتج';
+          document.getElementById('prod-id').value = p.id;
+          document.getElementById('prod-name-ar').value = p.nameAr;
+          document.getElementById('prod-name-en').value = p.nameEn;
+          document.getElementById('prod-barcode').value = p.barcode;
+          document.getElementById('prod-category').value = p.category;
+          document.getElementById('prod-price').value = p.price;
+          document.getElementById('prod-stock').value = p.stock;
+          document.getElementById('product-modal').classList.remove('hidden');
+        }
+        return;
+      }
+
+      const subTabBtn = e.target.closest('[data-sales-subtab]');
+      if (subTabBtn) {
+        state.salesSubtab = subTabBtn.dataset.salesSubtab;
+        document.querySelectorAll('.sales-subtab').forEach(b => {
+          const active = b.dataset.salesSubtab === state.salesSubtab;
+          b.classList.toggle('bg-royal-500', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('dark:bg-navy-900', !active);
+        });
+        document.getElementById('sales-completed-panel').classList.toggle('hidden', state.salesSubtab !== 'completed');
+        document.getElementById('sales-held-panel').classList.toggle('hidden', state.salesSubtab !== 'held');
+      }
+    });
+
+    document.getElementById('pos-search').addEventListener('input', renderProductGrid);
+    document.getElementById('pos-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = e.target.value.trim();
+        const exact = state.products.find(p => p.barcode === val);
+        if (exact) {
+          addToCart(exact.id);
+          e.target.value = '';
+          renderProductGrid();
+        }
+      }
+    });
+
+    document.getElementById('cart-customer-select').addEventListener('change', (e) => {
+      state.selectedCustomerId = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('cart-discount-val').addEventListener('input', (e) => {
+      state.discountVal = Number(e.target.value) || 0;
+      saveState();
+      renderCart();
+    });
+
+    document.getElementById('cart-discount-type').addEventListener('change', (e) => {
+      state.discountType = e.target.value;
+      saveState();
+      renderCart();
+    });
+
+    document.getElementById('cart-tax-rate').addEventListener('change', (e) => {
+      state.taxRate = Number(e.target.value) || 0;
+      saveState();
+      renderCart();
+    });
+
+    document.getElementById('btn-clear-cart').addEventListener('click', () => {
+      if (!state.cart.length) return;
+      state.cart = [];
+      saveState();
+      renderCart();
+      showToast('تم إفراغ السلة', 'warn');
+    });
+
+    document.getElementById('btn-hold-bill').addEventListener('click', () => {
+      if (!state.cart.length) {
+        showToast('السلة فارغة!', 'warn');
+        return;
+      }
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId) || state.customers[0];
+      const { total } = calcCartTotals();
+      state.heldBills.push({
+        id: 'H-' + Date.now(),
+        timestamp: new Date().toISOString(),
+        customerId: cust.id,
+        customerName: cust.name,
+        items: structuredClone(state.cart),
+        total
+      });
+      state.cart = [];
+      saveState();
+      renderCart();
+      renderSales();
+      showToast('تم تعليق الفاتورة بنجاح');
+    });
+
+    document.getElementById('btn-open-checkout').addEventListener('click', () => {
+      const { total } = calcCartTotals();
+      document.getElementById('modal-pay-total').textContent = fmtMoney(total);
+      const inp = document.getElementById('cash-tendered-input');
+      inp.value = total.toFixed(2);
+      document.getElementById('cash-change-display').textContent = fmtMoney(0);
+      document.getElementById('checkout-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-exact-cash').addEventListener('click', () => {
+      const { total } = calcCartTotals();
+      const inp = document.getElementById('cash-tendered-input');
+      inp.value = total.toFixed(2);
+      inp.dispatchEvent(new Event('input'));
+    });
+
+    document.getElementById('cash-tendered-input').addEventListener('input', (e) => {
+      const { total } = calcCartTotals();
+      const tendered = Number(e.target.value) || 0;
+      const change = Math.max(0, tendered - total);
+      document.getElementById('cash-change-display').textContent = fmtMoney(change);
+    });
+
+    document.getElementById('btn-confirm-payment').addEventListener('click', () => {
+      const { subtotal, discount, tax, total } = calcCartTotals();
+      const isCash = state.selectedPaymentMethod === 'نقدي (كاش)';
+      const tendered = isCash ? (Number(document.getElementById('cash-tendered-input').value) || 0) : total;
+      if (isCash && tendered < total - 0.001) {
+        showToast('المبلغ المستلم أقل من الإجمالي المطلوب!', 'error');
+        return;
+      }
+      const change = isCash ? Math.max(0, tendered - total) : 0;
+
+      state.cart.forEach(item => {
+        const p = state.products.find(pr => pr.id === item.id);
+        if (p) p.stock = Math.max(0, p.stock - item.qty);
+      });
+
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId) || state.customers[0];
+      if (cust.id !== 'c0') {
+        cust.spent += total;
+        cust.points += Math.floor(total / 10);
+      }
+
+      const invoiceId = 'INV-' + (1001 + state.sales.length);
+      state.sales.push({
+        id: invoiceId,
+        timestamp: new Date().toISOString(),
+        customerId: cust.id,
+        customerName: cust.name,
+        paymentMethod: state.selectedPaymentMethod,
+        items: structuredClone(state.cart),
+        subtotal,
+        discount,
+        tax,
+        total,
+        cashTendered: tendered,
+        change,
+        status: 'completed'
+      });
+
+      state.cart = [];
+      state.discountVal = 0;
+      document.getElementById('cart-discount-val').value = 0;
+      saveState();
+      document.getElementById('checkout-modal').classList.add('hidden');
+      renderCart();
+      renderProductGrid();
+      renderCustomerSelect();
+      renderSales();
+      renderReceipt(invoiceId);
+      showToast(`تم إصدار الفاتورة ${invoiceId} بنجاح`);
+    });
+
+    document.getElementById('btn-print-receipt').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('btn-add-product').addEventListener('click', () => {
+      document.getElementById('product-form').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('product-modal-title').textContent = 'إضافة منتج جديد';
+      document.getElementById('product-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('product-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        nameAr: document.getElementById('prod-name-ar').value.trim(),
+        nameEn: document.getElementById('prod-name-en').value.trim(),
+        barcode: document.getElementById('prod-barcode').value.trim(),
+        category: document.getElementById('prod-category').value,
+        price: Number(document.getElementById('prod-price').value),
+        stock: Number(document.getElementById('prod-stock').value),
+      };
+      if (id) {
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) state.products[idx] = { ...state.products[idx], ...payload };
+      } else {
+        state.products.push({ id: 'p' + Date.now(), emoji: '📦', ...payload });
+      }
+      saveState();
+      document.getElementById('product-modal').classList.add('hidden');
+      renderInventory();
+      renderCategories();
+      renderProductGrid();
+      showToast('تم حفظ المنتج بنجاح');
+    });
+
+    document.getElementById('btn-add-customer').addEventListener('click', () => {
+      document.getElementById('customer-form').reset();
+      document.getElementById('customer-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('customer-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.customers.push({
+        id: 'c' + Date.now(),
+        name: document.getElementById('cust-name').value.trim(),
+        phone: document.getElementById('cust-phone').value.trim(),
+        points: 0,
+        spent: 0
+      });
+      saveState();
+      document.getElementById('customer-modal').classList.add('hidden');
+      renderCustomers();
+      renderCustomerSelect();
+      showToast('تمت إضافة العميل بنجاح');
+    });
+
+    document.getElementById('inv-search').addEventListener('input', renderInventory);
+    document.getElementById('inv-filter').addEventListener('change', renderInventory);
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'ar' ? 'en' : 'ar';
+      saveState();
+      applyLanguage();
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('mobile-nav').classList.toggle('hidden');
+    });
+
+    // ==================== QR / BARCODE CAMERA SCANNER ====================
+    let html5QrScanner = null;
+    let scannerCameras = [];
+    let activeCameraIndex = 0;
+    let lastScannedCode = '';
+    let lastScannedAt = 0;
+
+    function playScanBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1046, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (e) { /* ignore audio error */ }
+    }
+
+    function setScannerStatus(msg, tone = 'neutral') {
+      const el = document.getElementById('scanner-status');
+      el.textContent = msg;
+      el.className = 'text-xs font-semibold text-center px-3 py-2 rounded-xl border ';
+      if (tone === 'success') {
+        el.className += 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30';
+      } else if (tone === 'error') {
+        el.className += 'bg-rose-500/15 text-rose-500 border-rose-500/30';
+      } else {
+        el.className += 'bg-slate-100 dark:bg-navy-950 text-slate-500 dark:text-slate-300 border-slate-200 dark:border-navy-700';
+      }
+    }
+
+    function handleScannedCode(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) return;
+      const now = Date.now();
+      if (code === lastScannedCode && now - lastScannedAt < 1500) return;
+      lastScannedCode = code;
+      lastScannedAt = now;
+
+      const product = state.products.find(p => p.barcode === code || p.id === code);
+      if (product) {
+        addToCart(product.id);
+        playScanBeep();
+        const nm = state.lang === 'ar' ? product.nameAr : product.nameEn;
+        setScannerStatus(`تمت إضافة: ${nm} (${fmtMoney(product.price)})`, 'success');
+        showToast(`تم مسح وإضافة: ${nm}`);
+        if (!document.getElementById('scanner-continuous').checked) {
+          closeScannerModal();
+        }
+      } else {
+        setScannerStatus(`الكود (${code}) غير مسجل في المنتجات`, 'error');
+      }
+    }
+
+    async function stopScannerStream() {
+      if (html5QrScanner) {
+        try {
+          if (html5QrScanner.isScanning) {
+            await html5QrScanner.stop();
+          }
+          html5QrScanner.clear();
+        } catch (e) { /* ignore stop error */ }
+        html5QrScanner = null;
+      }
+    }
+
+    async function startScannerStream() {
+      const readerEl = document.getElementById('qr-reader');
+      await stopScannerStream();
+      if (typeof Html5Qrcode === 'undefined') {
+        readerEl.innerHTML = '<span class="p-4 text-center text-rose-400">تعذر تحميل مكتبة الكاميرا — يمكنك استخدام الإدخال اليدوي أدناه.</span>';
+        return;
+      }
+      try {
+        if (!scannerCameras.length) {
+          scannerCameras = await Html5Qrcode.getCameras();
+        }
+        if (!scannerCameras || !scannerCameras.length) {
+          readerEl.innerHTML = '<span class="p-4 text-center text-amber-400">لم يتم العثور على كاميرا متصلة. استخدم أزرار التجربة أو الإدخال اليدوي أدناه.</span>';
+          return;
+        }
+        const camConfig = scannerCameras[activeCameraIndex]
+          ? scannerCameras[activeCameraIndex].id
+          : { facingMode: 'environment' };
+        html5QrScanner = new Html5Qrcode('qr-reader');
+        await html5QrScanner.start(
+          camConfig,
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => handleScannedCode(decodedText),
+          () => {}
+        );
+        setScannerStatus('الكاميرا نشطة — وجّه الكود داخل الإطار', 'neutral');
+      } catch (err) {
+        readerEl.innerHTML = '<span class="p-4 text-center text-amber-400">تعذر الوصول إلى الكاميرا (تحقق من صلاحية المتصفح للكاميرا). يمكنك التجربة بالأزرار أدناه.</span>';
+        setScannerStatus('صلاحية الكاميرا غير متاحة في هذا المتصفح', 'error');
+      }
+    }
+
+    async function closeScannerModal() {
+      await stopScannerStream();
+      document.getElementById('scanner-modal').classList.add('hidden');
+    }
+
+    document.getElementById('btn-open-scanner').addEventListener('click', () => {
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      setScannerStatus('جاري تشغيل الكاميرا...', 'neutral');
+      startScannerStream();
+    });
+
+    document.getElementById('btn-close-scanner').addEventListener('click', closeScannerModal);
+
+    document.getElementById('btn-switch-camera').addEventListener('click', () => {
+      if (scannerCameras.length > 1) {
+        activeCameraIndex = (activeCameraIndex + 1) % scannerCameras.length;
+        startScannerStream();
+      } else {
+        showToast('لا توجد كاميرا أخرى متاحة للتبديل', 'warn');
+      }
+    });
+
+    document.getElementById('btn-scanner-manual-add').addEventListener('click', () => {
+      const inp = document.getElementById('scanner-manual-input');
+      handleScannedCode(inp.value);
+      inp.value = '';
+    });
+
+    document.getElementById('scanner-manual-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleScannedCode(e.target.value);
+        e.target.value = '';
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const simBtn = e.target.closest('[data-sim-scan]');
+      if (simBtn) {
+        handleScannedCode(simBtn.dataset.simScan);
+      }
+    });
+
+    // ==================== INIT ====================
+    renderCustomerSelect();
+    applyLanguage();
+    switchTab('pos');
+    renderSales();
+  </script>
+</body>
+</html>
